@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>카페 대화 백업</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&family=Noto+Sans+KR:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f2efe9;--surface:#fff;--surface2:#f7f5f1;
+  --border:#e4e0d8;--border2:#ccc8bf;
+  --text:#1a1814;--text2:#6b6660;--text3:#a09890;
+  --accent:#6c5f4e;--accent-light:#ede9e2;--author-col:#5a4530;
+  --serif:'Noto Serif KR',serif;--sans:'Noto Sans KR',sans-serif;--r:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh}
+#app{display:flex;height:100vh;overflow:hidden}
+
+/* 사이드바 */
+#sidebar{width:252px;min-width:252px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column}
+#sb-top{padding:18px 16px 12px;border-bottom:1px solid var(--border)}
+#sb-top h1{font-family:var(--serif);font-size:16px;font-weight:600;letter-spacing:-.3px}
+#sb-top p{font-size:11px;color:var(--text3);margin-top:3px}
+#sb-search{padding:9px 12px;border-bottom:1px solid var(--border)}
+#sb-search input{width:100%;font-family:var(--sans);font-size:12px;padding:6px 10px;border:1px solid var(--border);border-radius:20px;background:var(--surface2);color:var(--text);outline:none}
+#sb-search input::placeholder{color:var(--text3)}
+#post-list{flex:1;overflow-y:auto;padding:6px 0}
+.post-item{padding:10px 16px;cursor:pointer;border-left:3px solid transparent;transition:background .1s}
+.post-item:hover{background:var(--surface2)}
+.post-item.active{background:var(--accent-light);border-left-color:var(--accent)}
+.pi-title{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi-meta{font-size:11px;color:var(--text3);margin-top:2px}
+#sb-footer{padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:6px}
+
+/* 메인 */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+/* 입력 패널 */
+#input-panel{flex:1;display:flex;flex-direction:column;padding:24px 28px;overflow-y:auto}
+#input-panel h2{font-family:var(--serif);font-size:18px;font-weight:600;margin-bottom:6px}
+#input-panel>.desc{font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:16px}
+.hint{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:11px 14px;font-size:11.5px;color:var(--text2);line-height:2;font-family:monospace;margin-bottom:14px}
+.fl{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:5px}
+#title-input{width:100%;font-family:var(--sans);font-size:13px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);outline:none;margin-bottom:12px}
+#title-input:focus{border-color:var(--border2)}
+#text-input{width:100%;flex:1;min-height:220px;font-family:monospace;font-size:12px;line-height:1.7;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);resize:vertical;outline:none;margin-bottom:12px}
+#text-input:focus{border-color:var(--border2)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* 버튼 */
+.btn{font-family:var(--sans);font-size:13px;padding:7px 16px;border:1px solid var(--border2);border-radius:20px;cursor:pointer;background:var(--surface);color:var(--text);transition:background .12s}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:var(--author-col);border-color:var(--author-col)}
+.btn.danger{color:#b33;border-color:#e8c4c0}
+.btn.danger:hover{background:#fdf0ee}
+.btn.sm{font-size:12px;padding:5px 12px}
+
+/* 뷰어 */
+#viewer{display:none;flex-direction:column;height:100%;overflow:hidden}
+#vh-head{padding:11px 16px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:8px;flex-shrink:0}
+#vh-title{font-family:var(--serif);font-size:15px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vh-meta{font-size:12px;color:var(--text3);white-space:nowrap}
+
+/* 채팅 영역 */
+#chat-area{flex:1;overflow-y:auto;padding:20px 20px 32px;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.date-sep{text-align:center;font-size:11px;color:var(--text3);margin:12px 0 8px;display:flex;align-items:center;gap:8px}
+.date-sep::before,.date-sep::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* 말풍선 */
+.msg-group{display:flex;flex-direction:column;margin-bottom:10px}
+.msg-group.left{align-items:flex-start}
+.msg-group.right{align-items:flex-end}
+.msg-name{font-size:11px;color:var(--text3);margin-bottom:3px;padding:0 4px}
+.msg-group.right .msg-name{text-align:right}
+.msg-row{display:flex;align-items:flex-end;gap:6px}
+.msg-group.right .msg-row{flex-direction:row-reverse}
+.avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:500;flex-shrink:0;align-self:flex-start;overflow:hidden;border:1.5px solid rgba(0,0,0,0.06)}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.bubble{max-width:62%;padding:10px 14px;font-size:13.5px;line-height:1.85;word-break:break-word;font-family:var(--serif)}
+.left .bubble{background:#fff;color:var(--text);border-radius:4px 16px 16px 16px;border:1px solid var(--border)}
+.right .bubble{background:#6c5f4e;color:#fff;border-radius:16px 4px 16px 16px}
+.bubble .act{font-style:italic;opacity:.72;font-family:var(--sans);font-size:12.5px}
+.msg-time{font-size:10px;color:var(--text3);flex-shrink:0;padding-bottom:2px}
+
+/* 대화 중 이미지 */
+.msg-img-wrap{max-width:62%;margin-top:4px}
+.msg-group.right .msg-img-wrap{align-self:flex-end}
+.msg-img-wrap img{max-width:100%;max-height:320px;border-radius:12px;display:block;cursor:pointer;border:1px solid var(--border)}
+.img-add-btn{opacity:0;transition:opacity .15s;background:none;border:1px dashed var(--border2);border-radius:8px;padding:3px 8px;font-size:11px;color:var(--text3);cursor:pointer;white-space:nowrap;flex-shrink:0}
+.msg-row:hover .img-add-btn{opacity:1}
+.img-add-btn:hover{background:var(--surface2);color:var(--text2)}
+.img-del-btn{display:inline-block;font-size:11px;color:var(--text3);cursor:pointer;margin-top:3px;padding:1px 6px;border-radius:6px;border:1px solid var(--border)}
+.img-del-btn:hover{background:var(--surface2)}
+
+/* 이미지 라이트박스 */
+#lightbox{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:200;align-items:center;justify-content:center;cursor:zoom-out}
+#lightbox img{max-width:90vw;max-height:90vh;border-radius:8px;object-fit:contain}
+#lightbox.show{display:flex}
+
+/* 빈 상태 */
+#empty-state{display:none;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:10px;color:var(--text3)}
+#empty-state .ei{font-size:36px}
+#empty-state p{font-size:13px}
+
+/* 캐릭터 설정 패널 */
+#char-panel{display:none;flex-direction:column;height:100%;overflow:hidden}
+#cp-head{padding:13px 20px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:10px;flex-shrink:0}
+#cp-head h2{font-family:var(--serif);font-size:15px;font-weight:600;flex:1}
+#cp-body{flex:1;overflow-y:auto;padding:16px 20px}
+#cp-body .desc{font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:16px}
+
+/* 글별 캐릭터 탭 */
+.cp-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.cp-tab{font-size:12px;padding:4px 12px;border:1px solid var(--border2);border-radius:20px;cursor:pointer;background:var(--surface);color:var(--text2);transition:background .1s}
+.cp-tab:hover{background:var(--surface2)}
+.cp-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.char-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;margin-bottom:12px}
+.char-card-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.char-preview-av{width:44px;height:44px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;overflow:hidden;border:1.5px solid rgba(0,0,0,0.07);cursor:pointer;position:relative}
+.char-preview-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.char-preview-av .upload-hint{position:absolute;inset:0;background:rgba(0,0,0,0.35);border-radius:50%;display:none;align-items:center;justify-content:center;font-size:18px;color:#fff}
+.char-preview-av:hover .upload-hint{display:flex}
+.char-name-label{font-size:13px;font-weight:500;color:var(--text)}
+.char-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.char-field label{font-size:11px;color:var(--text2);display:block;margin-bottom:4px}
+.char-field input[type=color]{width:100%;height:32px;border:1px solid var(--border);border-radius:6px;padding:2px 4px;cursor:pointer;background:var(--surface)}
+.bubble-preview{margin-top:10px;padding:8px 12px;border-radius:12px;font-size:12px;font-family:var(--serif);line-height:1.5;transition:background .15s,color .15s}
+.img-upload-input{display:none}
+.char-img-btns{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+
+/* 스크롤바 */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:10px}
+
+/* 토스트 */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--text);color:#fff;font-size:13px;padding:7px 18px;border-radius:20px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:300}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#imp-input{display:none}
+.hidden-file{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 사이드바 -->
+  <div id="sidebar">
+    <div id="sb-top">
+      <h1>📚 카페 대화 백업</h1>
+      <p id="post-count-label">저장된 글 0개</p>
+    </div>
+    <div id="sb-search"><input id="search-input" type="text" placeholder="제목·이름·내용 검색…" /></div>
+    <div id="post-list"></div>
+    <div id="sb-footer">
+      <button class="btn" style="flex:1;font-size:12px" onclick="showInput()">＋ 새 글</button>
+      <button class="btn sm" title="캐릭터 설정" onclick="showCharPanel()">🎨</button>
+      <button class="btn sm" title="JSON 내보내기" onclick="exportData()">📤</button>
+      <button class="btn sm" title="JSON 가져오기" onclick="document.getElementById('imp-input').click()">📥</button>
+      <input id="imp-input" type="file" accept=".json" onchange="importData(event)" />
+    </div>
+  </div>
+
+  <!-- 메인 -->
+  <div id="main">
+
+    <!-- 입력 패널 -->
+    <div id="input-panel">
+      <h2>글 추가하기</h2>
+      <p class="desc">네이버 카페 댓글을 전체 복사한 뒤 붙여넣으세요.<br>저장하면 새로고침해도 사라지지 않아요.</p>
+      <div class="hint">복사 형식 예시 (두 가지 모두 자동 인식):
+
+① 프로필  다미스 S작성자
+   2026.01.24. 04:38답글
+   대사 내용...
+
+② 아이라레 N 베인 R  2026.01.12 05:19  답글
+   대사 내용...</div>
+      <div class="fl">글 제목</div>
+      <input id="title-input" type="text" placeholder="예: 1화 — 도서관에서" />
+      <div class="fl">카페 댓글 텍스트</div>
+      <textarea id="text-input" placeholder="여기에 복사한 내용을 붙여넣으세요…"></textarea>
+      <div class="btn-row">
+        <button class="btn primary" onclick="savePost()">저장</button>
+        <button class="btn" onclick="loadSample()">샘플 보기</button>
+      </div>
+    </div>
+
+    <!-- 뷰어 -->
+    <div id="viewer">
+      <div id="vh-head">
+        <div id="vh-title">—</div>
+        <div id="vh-meta"></div>
+        <button class="btn sm" onclick="showCharPanel()">🎨 캐릭터 설정</button>
+        <button class="btn sm" onclick="editPost()">수정</button>
+        <button class="btn sm danger" onclick="deletePost()">삭제</button>
+      </div>
+      <div id="chat-area"></div>
+    </div>
+
+    <!-- 캐릭터 설정 패널 -->
+    <div id="char-panel">
+      <div id="cp-head">
+        <h2>🎨 캐릭터 설정</h2>
+        <button class="btn sm" onclick="backFromCharPanel()">← 돌아가기</button>
+      </div>
+      <div id="cp-body">
+        <p class="desc">
+          <b>기본 탭</b>: 모든 글에 공통 적용되는 색상·사진<br>
+          <b>글별 탭</b>: 해당 글에서만 덮어쓰는 사진 (색상은 공통 설정 사용)<br>
+          아바타를 클릭하거나 버튼으로 사진을 업로드하세요.
+        </p>
+        <div class="cp-tabs" id="cp-tabs"></div>
+        <div id="char-cards"></div>
+      </div>
+    </div>
+
+    <!-- 빈 상태 -->
+    <div id="empty-state">
+      <div class="ei">💬</div>
+      <p>왼쪽에서 글을 선택하거나 새 글을 추가하세요</p>
+    </div>
+  </div>
+</div>
+
+<!-- 라이트박스 -->
+<div id="lightbox" onclick="closeLightbox()"><img id="lb-img" src="" alt=""></div>
+<div id="toast"></div>
+
+<script>
+const SKEY='cafe_rp_backup_v4';
+const CKEY='cafe_rp_chars_v4';
+let posts=[],filtered=[],currentIdx=null,editingIdx=null;
+// charSettings[name] = { bubbleColor, textColor, photoDataUrl }  ← 기본(공통)
+// posts[i].charPhotos[name] = dataUrl  ← 글별 덮어쓰기
+let charSettings={};
+
+/* ── 팔레트 ── */
+const DEFAULT_BUBBLE_COLORS=['#6c5f4e','#3a6b52','#4a5a8a','#8a4a3a','#5a4a8a','#3a6b6b','#7a4a6b','#6b6b3a'];
+
+/* ── 색상 유틸 ── */
+function hexToRgb(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+function lum([r,g,b]){const t=v=>{v/=255;return v<=0.03928?v/12.92:((v+0.055)/1.055)**2.4};return 0.2126*t(r)+0.7152*t(g)+0.0722*t(b)}
+function contrastColor(hex){return lum(hexToRgb(hex))>0.35?'#1a1814':'#ffffff'}
+function autoAvatarBg(name){
+  const C=['#EDE9E2','#E1EEE8','#E8E4F0','#F0E8E3','#E3EBF0','#EEE8E1','#E8EEE3','#F0E3EB'];
+  const F=['#5a4a3a','#2d5a42','#4a3d6b','#6b3a2d','#2d4a5a','#5a4a2d','#3a5a2d','#6b2d4a'];
+  let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))&0xffff;
+  return[C[h%C.length],F[h%F.length]];
+}
+function ini(name){const w=name.trim().split(/\s+/);return w.length>=2?(w[0][0]+(w[1][0]||'')).toUpperCase():name.slice(0,2).toUpperCase()}
+
+/* ── 캐릭터 설정 ── */
+function saveChars(){try{localStorage.setItem(CKEY,JSON.stringify(charSettings))}catch(e){}}
+function loadChars(){try{const r=localStorage.getItem(CKEY);if(r)charSettings=JSON.parse(r)}catch(e){charSettings={}}}
+function ensureChar(name){
+  if(!charSettings[name]){
+    const idx=Object.keys(charSettings).length;
+    charSettings[name]={bubbleColor:DEFAULT_BUBBLE_COLORS[idx%DEFAULT_BUBBLE_COLORS.length],textColor:'#ffffff',photoDataUrl:null};
+  }
+}
+
+/* 글별 사진 가져오기 (없으면 공통으로 폴백) */
+function getPhoto(name,postIdx){
+  const p=posts[postIdx];
+  if(p&&p.charPhotos&&p.charPhotos[name]) return p.charPhotos[name];
+  return charSettings[name]?.photoDataUrl||null;
+}
+
+/* ── 아바타 생성 ── */
+function makeAvatarEl(name,postIdx){
+  const div=document.createElement('div');
+  div.className='avatar';
+  const photo=getPhoto(name,postIdx!=null?postIdx:currentIdx);
+  if(photo){
+    div.innerHTML=`<img src="${photo}" alt="${name}">`;
+  } else {
+    const[bg,fg]=autoAvatarBg(name);
+    div.style.background=bg;div.style.color=fg;div.textContent=ini(name);
+  }
+  return div;
+}
+
+/* ── 파서 ── */
+function parseText(raw){
+  const lines=raw.replace(/\t/g,'  ').split('\n');
+  const entries=[];
+  const DATE_RE=/20\d\d\.\d{2}\.\d{2}\.?\s*\d{2}:\d{2}/;
+  const META_RE=/^(수정|삭제|답글|신고)(\s*[\|｜]\s*(수정|삭제|답글|신고))*\s*$/;
+  let i=0;
+  while(i<lines.length){
+    const line=lines[i].trim();
+    if(!line){i++;continue;}
+    if(/^프로필/.test(line)){
+      let name='',isAuthor=false,date='';
+      const same=line.replace(/^프로필\s*/i,'').trim();
+      if(same){isAuthor=same.includes('작성자');name=same.replace(/작성자/g,'').trim();}
+      let j=i+1;
+      while(j<lines.length){
+        const jl=lines[j].trim();if(!jl){j++;continue;}
+        if(DATE_RE.test(jl)){date=jl.match(DATE_RE)[0];isAuthor=isAuthor||jl.includes('작성자');j++;break;}
+        if(!name&&!META_RE.test(jl)&&!/^프로필/.test(jl)){isAuthor=isAuthor||jl.includes('작성자');name=jl.replace(/작성자/g,'').trim();j++;continue;}
+        break;
+      }
+      const bodyLines=[];
+      while(j<lines.length){
+        const jl=lines[j].trim();if(!jl){j++;continue;}
+        if(/^프로필/.test(jl))break;
+        if(DATE_RE.test(jl)&&!bodyLines.length){j++;continue;}
+        if(META_RE.test(jl)){j++;continue;}
+        bodyLines.push(jl);j++;
+      }
+      const body=bodyLines.join('\n').trim();
+      if(name||body)entries.push({name:name||'?',isAuthor,isReply:false,date,body});
+      i=j;continue;
+    }
+    const isReply=/^ㄴ/.test(line);
+    const stripped=line.replace(/^ㄴ\s*/,'');
+    const dm=stripped.match(DATE_RE);
+    if(dm){
+      const before=stripped.slice(0,stripped.indexOf(dm[0])).trim();
+      const isAuthor=line.includes('작성자');
+      const name=before.replace(/\s*\(작성자\)\s*/g,'').trim();
+      const bodyLines=[];let k=i+1;
+      while(k<lines.length){
+        const nl=lines[k].trim();if(!nl){k++;continue;}
+        if(/^프로필/.test(nl)||nl.match(DATE_RE)||/^ㄴ/.test(nl))break;
+        if(META_RE.test(nl)){k++;continue;}
+        bodyLines.push(nl);k++;
+      }
+      const body=bodyLines.join('\n').trim();
+      if(name||body)entries.push({name:name||'?',isAuthor,isReply,date:dm[0],body});
+      i=k;continue;
+    }
+    i++;
+  }
+  return entries;
+}
+
+/* ── 말풍선 본문 ── */
+function renderBubble(text){
+  if(!text)return'';
+  const parts=[];const re=/(\([^)]*\))/g;let last=0,m;
+  while((m=re.exec(text))!==null){
+    if(m.index>last)parts.push({t:'s',v:text.slice(last,m.index)});
+    parts.push({t:'a',v:m[0]});last=m.index+m[0].length;
+  }
+  if(last<text.length)parts.push({t:'s',v:text.slice(last)});
+  return parts.map(p=>{
+    const s=p.v.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return p.t==='a'?`<span class="act">${s}</span>`:s;
+  }).join('');
+}
+
+/* ── 뷰어 렌더 ── */
+function selectPost(idx){
+  currentIdx=idx;editingIdx=null;
+  renderSidebar();
+  const post=posts[idx];
+  (post.comments||[]).forEach(c=>ensureChar(c.name));
+
+  const byBadge=(post.comments||[]).find(c=>c.isAuthor);
+  const cnt={};(post.comments||[]).forEach(c=>{cnt[c.name]=(cnt[c.name]||0)+1;});
+  const ME=byBadge?byBadge.name:Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+
+  ['input-panel','empty-state','char-panel'].forEach(id=>document.getElementById(id).style.display='none');
+  const vw=document.getElementById('viewer');vw.style.display='flex';
+  document.getElementById('vh-title').textContent=post.title;
+  document.getElementById('vh-meta').textContent=`${(post.comments||[]).length}개 메시지`;
+
+  const area=document.getElementById('chat-area');
+  area.innerHTML='';
+  let lastDate='',lastSender='',groupEl=null;
+
+  (post.comments||[]).forEach((c,ci)=>{
+    const isMine=(c.name===ME);
+    const side=isMine?'right':'left';
+    const cs=charSettings[c.name]||{};
+
+    const datePart=c.date?c.date.replace(/\s+\d{2}:\d{2}$/,''):'';
+    if(datePart&&datePart!==lastDate){
+      lastDate=datePart;lastSender='';groupEl=null;
+      const sep=document.createElement('div');sep.className='date-sep';sep.textContent=datePart;area.appendChild(sep);
+    }
+
+    if(c.name!==lastSender){
+      lastSender=c.name;
+      groupEl=document.createElement('div');groupEl.className=`msg-group ${side}`;
+      const nameEl=document.createElement('div');nameEl.className='msg-name';
+      nameEl.textContent=c.name+(c.isAuthor?' (작성자)':'');
+      groupEl.appendChild(nameEl);area.appendChild(groupEl);
+    }
+
+    const timePart=c.date?(c.date.match(/\d{2}:\d{2}/)||[''])[0]:'';
+    const row=document.createElement('div');row.className='msg-row';
+
+    const av=makeAvatarEl(c.name,idx);
+    const av2=makeAvatarEl(c.name,idx);
+
+    const bubble=document.createElement('div');
+    bubble.className='bubble';
+    bubble.innerHTML=renderBubble(c.body);
+    const bc=cs.bubbleColor||'#6c5f4e';
+    const tc=cs.textColor||contrastColor(bc);
+    bubble.style.background=bc;bubble.style.color=tc;bubble.style.border='none';
+    if(isMine) bubble.style.borderRadius='16px 4px 16px 16px';
+    else bubble.style.borderRadius='4px 16px 16px 16px';
+
+    const timeEl=document.createElement('div');timeEl.className='msg-time';timeEl.textContent=timePart;
+
+    // 이미지 추가 버튼
+    const imgAddBtn=document.createElement('button');
+    imgAddBtn.className='img-add-btn';imgAddBtn.title='이미지 추가';imgAddBtn.textContent='＋ 이미지';
+    const fileInp=document.createElement('input');fileInp.type='file';fileInp.accept='image/*';fileInp.className='hidden-file';
+    fileInp.onchange=(e)=>{
+      const f=e.target.files[0];if(!f)return;
+      const reader=new FileReader();
+      reader.onload=ev=>{
+        if(!posts[idx].commentImages) posts[idx].commentImages={};
+        posts[idx].commentImages[ci]=ev.target.result;
+        saveLS();selectPost(idx);toast('이미지가 추가되었어요');
+      };
+      reader.readAsDataURL(f);
+    };
+    imgAddBtn.onclick=()=>fileInp.click();
+    row.appendChild(fileInp);
+
+    if(isMine){row.appendChild(av2);row.appendChild(bubble);row.appendChild(timeEl);row.appendChild(imgAddBtn);}
+    else{row.appendChild(av);row.appendChild(bubble);row.appendChild(timeEl);row.appendChild(imgAddBtn);}
+    groupEl.appendChild(row);
+
+    // 첨부 이미지 표시
+    const imgUrl=post.commentImages&&post.commentImages[ci];
+    if(imgUrl){
+      const imgWrap=document.createElement('div');
+      imgWrap.className='msg-img-wrap';
+      const img=document.createElement('img');img.src=imgUrl;
+      img.onclick=()=>openLightbox(imgUrl);
+      const delBtn=document.createElement('span');delBtn.className='img-del-btn';delBtn.textContent='🗑 이미지 제거';
+      delBtn.onclick=()=>{
+        delete posts[idx].commentImages[ci];
+        saveLS();selectPost(idx);toast('이미지가 제거되었어요');
+      };
+      imgWrap.appendChild(img);imgWrap.appendChild(document.createElement('br'));imgWrap.appendChild(delBtn);
+      groupEl.appendChild(imgWrap);
+    }
+  });
+
+  area.scrollTop=area.scrollHeight;
+}
+
+/* ── 라이트박스 ── */
+function openLightbox(src){document.getElementById('lb-img').src=src;document.getElementById('lightbox').classList.add('show')}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('show')}
+
+/* ── 캐릭터 설정 패널 ── */
+let _prevPanel=null;
+let _cpTab='__global__'; // '__global__' 또는 postIdx 문자열
+
+function showCharPanel(){
+  if(document.getElementById('viewer').style.display==='flex') _prevPanel='viewer';
+  else if(document.getElementById('input-panel').style.display==='flex') _prevPanel='input';
+  else _prevPanel=null;
+  ['viewer','input-panel','empty-state'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('char-panel').style.display='flex';
+  // 뷰어에서 왔으면 현재 글 탭으로
+  if(_prevPanel==='viewer'&&currentIdx!==null) _cpTab=String(currentIdx);
+  else _cpTab='__global__';
+  renderCpTabs();renderCharCards();
+}
+
+function backFromCharPanel(){
+  document.getElementById('char-panel').style.display='none';
+  if(_prevPanel==='viewer'&&currentIdx!==null) selectPost(currentIdx);
+  else if(_prevPanel==='input') document.getElementById('input-panel').style.display='flex';
+  else showEmpty();
+}
+
+function renderCpTabs(){
+  const tabs=document.getElementById('cp-tabs');tabs.innerHTML='';
+  // 기본 탭
+  const t0=document.createElement('button');t0.className='cp-tab'+(_cpTab==='__global__'?' active':'');
+  t0.textContent='기본 (공통)';t0.onclick=()=>{_cpTab='__global__';renderCpTabs();renderCharCards();};
+  tabs.appendChild(t0);
+  // 글별 탭
+  posts.forEach((p,i)=>{
+    const t=document.createElement('button');
+    t.className='cp-tab'+(_cpTab===String(i)?' active':'');
+    t.textContent=p.title.length>10?p.title.slice(0,10)+'…':p.title;
+    t.title=p.title;
+    t.onclick=()=>{_cpTab=String(i);renderCpTabs();renderCharCards();};
+    tabs.appendChild(t);
+  });
+}
+
+function renderCharCards(){
+  const container=document.getElementById('char-cards');container.innerHTML='';
+  const allNames=new Set();
+  posts.forEach(p=>(p.comments||[]).forEach(c=>allNames.add(c.name)));
+  if(!allNames.size){
+    container.innerHTML='<p style="font-size:13px;color:var(--text3);text-align:center;padding:20px 0">저장된 글이 없어요</p>';return;
+  }
+  const isGlobal=_cpTab==='__global__';
+  const postIdx=isGlobal?null:parseInt(_cpTab);
+
+  [...allNames].forEach(name=>{
+    ensureChar(name);
+    const cs=charSettings[name];
+    const[abg,afg]=autoAvatarBg(name);
+
+    // 현재 탭에서 보여줄 사진
+    const currentPhoto=isGlobal?cs.photoDataUrl:(posts[postIdx]?.charPhotos?.[name]||null);
+    const fallbackPhoto=isGlobal?null:cs.photoDataUrl;
+
+    const card=document.createElement('div');card.className='char-card';card.dataset.name=name;
+
+    const fileInput=document.createElement('input');
+    fileInput.type='file';fileInput.accept='image/*';fileInput.className='img-upload-input';
+
+    // 아바타 미리보기
+    const avWrap=document.createElement('div');avWrap.className='char-preview-av';
+    const displayPhoto=currentPhoto||fallbackPhoto;
+    avWrap.style.background=displayPhoto?'transparent':abg;avWrap.style.color=afg;
+    avWrap.innerHTML=displayPhoto
+      ?`<img src="${displayPhoto}" alt="${name}"><div class="upload-hint">📷</div>`
+      :`<span>${ini(name)}</span><div class="upload-hint">📷</div>`;
+    avWrap.onclick=()=>fileInput.click();
+
+    fileInput.onchange=(e)=>{
+      const f=e.target.files[0];if(!f)return;
+      const reader=new FileReader();
+      reader.onload=ev=>{
+        if(isGlobal){
+          charSettings[name].photoDataUrl=ev.target.result;saveChars();
+        } else {
+          if(!posts[postIdx].charPhotos) posts[postIdx].charPhotos={};
+          posts[postIdx].charPhotos[name]=ev.target.result;saveLS();
+        }
+        renderCharCards();
+        if(currentIdx!==null) selectPost(currentIdx);
+        toast(`${name} 사진이 설정되었어요`);
+      };
+      reader.readAsDataURL(f);
+    };
+
+    const nameDiv=document.createElement('div');
+    nameDiv.innerHTML=`<div class="char-name-label">${esc(name)}</div>${!isGlobal&&currentPhoto?'<div style="font-size:10px;color:var(--accent);margin-top:2px">이 글 전용 사진 적용 중</div>':(!isGlobal&&fallbackPhoto?'<div style="font-size:10px;color:var(--text3);margin-top:2px">기본 사진 사용 중</div>':'')}`;
+    const head=document.createElement('div');head.className='char-card-head';
+    head.appendChild(avWrap);head.appendChild(nameDiv);
+
+    // 색상 (기본 탭에서만)
+    let fieldsEl=null;
+    if(isGlobal){
+      fieldsEl=document.createElement('div');fieldsEl.className='char-fields';
+      const f1=document.createElement('div');f1.className='char-field';
+      const l1=document.createElement('label');l1.textContent='말풍선 배경색';
+      const c1=document.createElement('input');c1.type='color';c1.value=cs.bubbleColor||'#6c5f4e';
+      c1.oninput=(e)=>{cs.bubbleColor=e.target.value;cs.textColor=contrastColor(e.target.value);updatePreview(card,name);saveChars();if(currentIdx!==null)selectPost(currentIdx);};
+      f1.appendChild(l1);f1.appendChild(c1);
+      const f2=document.createElement('div');f2.className='char-field';
+      const l2=document.createElement('label');l2.textContent='글자색';
+      const c2=document.createElement('input');c2.type='color';c2.value=cs.textColor||'#ffffff';
+      c2.oninput=(e)=>{cs.textColor=e.target.value;updatePreview(card,name);saveChars();if(currentIdx!==null)selectPost(currentIdx);};
+      f2.appendChild(l2);f2.appendChild(c2);
+      fieldsEl.appendChild(f1);fieldsEl.appendChild(f2);
+
+      const preview=document.createElement('div');preview.className='bubble-preview';preview.dataset.preview=name;
+      preview.style.background=cs.bubbleColor||'#6c5f4e';preview.style.color=cs.textColor||'#ffffff';
+      preview.textContent='(고개를 갸웃거리며 바라본다.) 미이-는 왜 그런 표정을 짓는 거예요?';
+      fieldsEl.appendChild(preview);
+    }
+
+    // 사진 버튼들
+    const imgBtns=document.createElement('div');imgBtns.className='char-img-btns';
+    const uploadBtn=document.createElement('button');uploadBtn.className='btn sm';
+    uploadBtn.textContent=isGlobal?'📷 기본 사진 변경':'📷 이 글 전용 사진 설정';
+    uploadBtn.onclick=()=>fileInput.click();
+    imgBtns.appendChild(uploadBtn);
+
+    if(isGlobal&&cs.photoDataUrl){
+      const clrBtn=document.createElement('button');clrBtn.className='btn sm danger';clrBtn.textContent='사진 제거';
+      clrBtn.onclick=()=>{cs.photoDataUrl=null;saveChars();renderCharCards();if(currentIdx!==null)selectPost(currentIdx);toast('기본 사진이 제거되었어요');};
+      imgBtns.appendChild(clrBtn);
+    }
+    if(!isGlobal&&currentPhoto){
+      const clrBtn=document.createElement('button');clrBtn.className='btn sm danger';clrBtn.textContent='전용 사진 제거';
+      clrBtn.onclick=()=>{delete posts[postIdx].charPhotos[name];saveLS();renderCharCards();if(currentIdx!==null)selectPost(currentIdx);toast('전용 사진이 제거되어 기본 사진으로 돌아갔어요');};
+      imgBtns.appendChild(clrBtn);
+    }
+
+    card.appendChild(fileInput);card.appendChild(head);
+    if(fieldsEl) card.appendChild(fieldsEl);
+    card.appendChild(imgBtns);
+    container.appendChild(card);
+  });
+}
+
+function updatePreview(card,name){
+  const cs=charSettings[name];
+  const p=card.querySelector('[data-preview]');
+  if(p){p.style.background=cs.bubbleColor;p.style.color=cs.textColor;}
+}
+
+/* ── CRUD ── */
+function savePost(){
+  const title=document.getElementById('title-input').value.trim()||`글 ${posts.length+1}`;
+  const raw=document.getElementById('text-input').value;
+  if(!raw.trim()){toast('텍스트를 붙여넣어 주세요');return;}
+  const comments=parseText(raw);
+  if(!comments.length){toast('댓글을 인식하지 못했어요');return;}
+  comments.forEach(c=>ensureChar(c.name));
+  const now=new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit'});
+  // 수정 시 commentImages / charPhotos 유지
+  const existing=editingIdx!==null?posts[editingIdx]:{};
+  const post={title,comments,raw,savedAt:now,commentImages:existing.commentImages||{},charPhotos:existing.charPhotos||{}};
+  if(editingIdx!==null){
+    posts[editingIdx]=post;currentIdx=editingIdx;editingIdx=null;toast('수정되었어요');
+  } else {
+    posts.push(post);currentIdx=posts.length-1;toast('저장되었어요');
+  }
+  saveLS();renderSidebar();selectPost(currentIdx);
+}
+
+function editPost(){
+  if(currentIdx===null)return;
+  const p=posts[currentIdx];editingIdx=currentIdx;
+  ['viewer','char-panel'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('input-panel').style.display='flex';
+  document.getElementById('title-input').value=p.title;
+  document.getElementById('text-input').value=p.raw||'';
+}
+
+function deletePost(){
+  if(currentIdx===null)return;
+  if(!confirm(`"${posts[currentIdx].title}"을 삭제할까요?`))return;
+  posts.splice(currentIdx,1);saveLS();currentIdx=null;
+  renderSidebar();posts.length?showEmpty():showInput();toast('삭제되었어요');
+}
+
+function showInput(){
+  currentIdx=null;editingIdx=null;renderSidebar();
+  ['viewer','empty-state','char-panel'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('input-panel').style.display='flex';
+  document.getElementById('title-input').value='';document.getElementById('text-input').value='';
+}
+
+function showEmpty(){
+  ['input-panel','viewer','char-panel'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('empty-state').style.display='flex';
+}
+
+/* ── 사이드바 ── */
+function renderSidebar(){
+  const list=document.getElementById('post-list');
+  document.getElementById('post-count-label').textContent=`저장된 글 ${posts.length}개`;
+  const q=document.getElementById('search-input').value.trim().toLowerCase();
+  filtered=q?posts.filter(p=>p.title.toLowerCase().includes(q)||(p.comments||[]).some(c=>(c.body||'').toLowerCase().includes(q)||c.name.toLowerCase().includes(q))):[...posts];
+  if(!filtered.length){list.innerHTML=`<p style="font-size:12px;color:var(--text3);padding:18px;text-align:center">${q?'검색 결과 없음':'아직 저장된 글이 없어요'}</p>`;return;}
+  list.innerHTML='';
+  filtered.forEach(post=>{
+    const orig=posts.indexOf(post);
+    const el=document.createElement('div');el.className='post-item'+(currentIdx===orig?' active':'');
+    el.innerHTML=`<div class="pi-title">${esc(post.title)}</div><div class="pi-meta">${(post.comments||[]).length}개 · ${post.savedAt||''}</div>`;
+    el.onclick=()=>selectPost(orig);list.appendChild(el);
+  });
+}
+
+/* ── 저장소 ── */
+function saveLS(){try{localStorage.setItem(SKEY,JSON.stringify(posts))}catch(e){toast('저장 실패 (용량 초과일 수 있어요)')}}
+function loadLS(){try{const r=localStorage.getItem(SKEY);if(r)posts=JSON.parse(r)}catch(e){posts=[]}}
+
+function exportData(){
+  if(!posts.length){toast('저장된 글이 없어요');return;}
+  const blob=new Blob([JSON.stringify({posts,charSettings},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`cafe_backup_${new Date().toISOString().slice(0,10)}.json`;a.click();
+  toast('내보냈어요');
+}
+
+function importData(e){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const d=JSON.parse(ev.target.result);
+      if(Array.isArray(d)){
+        const b=posts.length;d.forEach(p=>{if(p.title&&p.comments)posts.push(p);});
+        saveLS();renderSidebar();toast(`${posts.length-b}개 글을 가져왔어요`);
+      } else if(d.posts){
+        const b=posts.length;d.posts.forEach(p=>{if(p.title&&p.comments)posts.push(p);});
+        if(d.charSettings)Object.assign(charSettings,d.charSettings);
+        saveLS();saveChars();renderSidebar();toast(`${posts.length-b}개 글 + 캐릭터 설정을 가져왔어요`);
+      } else toast('올바른 백업 파일이 아니에요');
+    }catch{toast('파일을 읽지 못했어요');}
+  };
+  r.readAsText(f,'utf-8');e.target.value='';
+}
+
+function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+let _tt;
+function toast(msg){
+  const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),2400);
+}
+
+function loadSample(){
+  document.getElementById('title-input').value='우정 아이템 화 — 다미스&아이라레';
+  document.getElementById('text-input').value=`프로필\t다미스 S작성자
+2026.01.24. 04:38답글
+아이라레 N 베인 R 비올라 연주할 줄 알아. 따라서 바이올린도 어느정도. (예상대로다.) 네 연주도 들어보고 싶다. 집에 피아노 있어? (상대가 입을 열기만을 가만 기다린다.) 그거, 또 나 듣기 좋은 말을 한 거지?
+
+프로필
+아이라레 N 베인 R
+2026.01.24. 12:53답글수정|삭제
+다미스 S 자, 작은… 업라이트 피아노가 있어요. (안절부절 못하며 프리지아를 가만 내려다본다.) 저, 저는 원래도 가지고 싶은게 없어서… 필요한걸 생각하려면 1년 정도는 기다려주셔야해요…
+
+프로필\t다미스 S작성자
+2026.01.24. 13:24답글
+아이라레 N 베인 R 실력이야 어찌됐든 좋아. 난 그냥 네 연주가 듣고 싶은 거야. (작은 별 같은 걸 연주하면 조금 실망하겠지만~ 그런 말은 굳이 덧붙이지 않았다.) 우정 아이템. 하나쯤 만들지 않을래?
+
+프로필
+아이라레 N 베인 R
+2026.01.24. 14:00답글수정|삭제
+다미스 S 우정 아이템이요? 어, 어떻게 그런 낯부끄러운 짓을…! (얼굴이 펑- 터져버린다.) 미이-를 좋아하는 사람이 보면… 저, 저는 죽을지도 몰라요…!`;
+}
+
+/* ── 초기화 ── */
+document.getElementById('search-input').addEventListener('input',renderSidebar);
+loadLS();loadChars();
+renderSidebar();
+posts.length?showEmpty():showInput();
+</script>
+</body>
+</html>
